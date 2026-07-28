@@ -2,7 +2,7 @@
 description: Make the D1 dexterous hand "dance" — a rhythmic open/close finger wiggle for a chosen duration, then the hand returns to open. One MCP tool; hand-only, no arm/camera. User-invocable via the LLM/pilot.
 ---
 
-# 手指跳舞 (hand_gesture) — make the D1 hand dance
+# hand_gesture — make the D1 hand dance
 
 Drives the D1 dexterous hand through a rhythmic open/close "dance": all fingers
 wiggle between open and closed for a requested duration, then the hand returns

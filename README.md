@@ -1,58 +1,67 @@
 # skill-hand-gesture-rbnx
 
-`robonix.skill.hand_gesture` — 让 BeingBeyond D1 五指灵巧手"跳舞"：所有手指按节奏
-开合摆动指定时长，结束后回到张开位。单个 MCP 工具，纯手部动作，不动机械臂、不用相机。
+*[中文版](./README_CN.md)*
 
-调用语义、参数、边界与依赖的完整说明见 [`CAPABILITY.md`](./CAPABILITY.md)（注册阶段
-读入交给 Atlas，pilot 通过 `read_capability_doc` 取用）。本文件只讲部署与构建。
+`robonix.skill.hand_gesture` — makes the BeingBeyond D1 five-finger dexterous hand
+"dance": every finger wiggles open and closed rhythmically for a requested duration,
+then the hand returns to open. One MCP tool, hand only — it never moves the arm and
+never uses the camera.
 
-## 能力
+Call semantics, parameters, boundaries and dependencies are covered in
+[`CAPABILITY.md`](./CAPABILITY.md) (read at registration and handed to Atlas; pilot
+retrieves it through `read_capability_doc`). This file is about deployment and builds.
 
-| 能力约定 | 传输 | 作用 |
+## Capabilities
+
+| Contract | Transport | What it does |
 |---|---|---|
-| `robonix/skill/hand_gesture/driver` | gRPC | 生命周期 |
-| `robonix/skill/hand_gesture/gesture_dance` | MCP | 跳舞 `duration_s` 秒（默认 3，上限 30） |
+| `robonix/skill/hand_gesture/driver` | gRPC | lifecycle |
+| `robonix/skill/hand_gesture/gesture_dance` | MCP | dance for `duration_s` seconds (default 3, capped at 30) |
 
-## 运行时依赖
+## Runtime dependencies
 
-技能是纯 robonix **消费者**，`on_activate` 经 atlas 发现并连接下列原语，全程通过 gRPC
-驱动，自身不开 CAN 总线：
+The skill is a pure robonix **consumer**: `on_activate` discovers the primitive below
+through atlas and drives it over gRPC throughout. It never opens the CAN bus itself.
 
-| 原语 | 用到的契约 |
+| Primitive | Contracts used |
 |---|---|
-| `robonix.primitive.beingbeyond.d1.hand` | `hand/move_joint`、`hand/info` |
+| `robonix.primitive.beingbeyond.d1.hand` | `hand/move_joint`, `hand/info` |
 
-原语未上线时 `on_activate` 返回 `Deferred` 等待重试，不会直接失败。
+While the primitive is offline, `on_activate` returns `Deferred` to be retried rather
+than failing outright.
 
-## 配置
+## Configuration
 
-无。跳舞时长是逐次调用的 MCP 参数，摆幅（0.1）、步长间隔（0.1 s）与起始位姿固定为
-SDK `gesture_dance` 默认值。部署清单里传 `config: {}`（见根目录 `config.spec`）。
+None. The dance duration is a per-call MCP argument; the wiggle amplitude (0.1), step
+interval (0.1 s) and start pose are fixed to the SDK `gesture_dance` defaults. Pass
+`config: {}` in the deployment manifest (see `config.spec`).
 
-## 构建与启动
+## Build and run
 
 ```bash
-bash scripts/build.sh   # rbnx codegen --mcp，生成 MCP Request/Response 类
+bash scripts/build.sh   # rbnx codegen --mcp, generating the typed MCP Request/Response classes
 rbnx caps -v | grep hand_gesture
-rbnx chat               # 例："动动手指" / "跳个舞"
+rbnx chat               # e.g. "wiggle your fingers" / "do a little dance"
 ```
 
-技能类包在 `rbnx boot` 后停在 `INACTIVE`，首次 MCP 调用由 executor 触发 `CMD_ACTIVATE`——
-这是预期状态，不是启动失败。
+Skill-kind packages stay `INACTIVE` after `rbnx boot`; the executor fires
+`CMD_ACTIVATE` on the first MCP call. That is the expected state, not a startup
+failure.
 
-`scripts/start.sh` 默认用 `$HOME/miniconda3/envs/bb_d1_robonix/bin/python3`（含
-`robonix_api` + `grpcio`），可用 `HAND_GESTURE_PYTHON` 覆盖。无额外清理动作，
-故不提供 `scripts/stop.sh`。
+`scripts/start.sh` defaults to `$HOME/miniconda3/envs/bb_d1_robonix/bin/python3`
+(which needs `robonix_api` + `grpcio`); override with `HAND_GESTURE_PYTHON`. There is
+no cleanup to do, so no `scripts/stop.sh` is provided.
 
-## 安全
+## Safety
 
-跳舞是空载手势，不夹取任何物体。开始前确认手周围无异物、手指不与桌面或机械臂干涉。
-任何中途出错都会把手命令到完全张开，不会停在半握状态。
+The dance is an unloaded gesture and grasps nothing. Before starting, check there is
+nothing in the hand's way and that the fingers cannot foul the table or the arm. Any
+mid-loop error still commands the hand fully open, so it never stops half-clenched.
 
-## 目录
+## Layout
 
 ```
-package_manifest.yaml   config.spec   CAPABILITY.md   README.md
+package_manifest.yaml   config.spec   CAPABILITY.md   README.md   README_CN.md
 scripts/{build.sh, start.sh}
 capabilities/{driver.v1.toml, gesture_dance.v1.toml, lib/hand_gesture/srv/GestureDance.srv}
 hand_gesture_skill/{__init__.py, main.py, primitive_clients.py}
